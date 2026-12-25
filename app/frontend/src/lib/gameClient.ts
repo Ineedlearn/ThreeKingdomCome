@@ -9,7 +9,11 @@ NPC规则：每个NPC具备身份层（姓名、年龄、职业、性格）、�
 行动裁定：采用"描述-意图-结果"三段式，偏向拟真而非戏剧化。小人物不能凭一己之力扭转大势，成功往往伴随代价。
 叙事风格：参考《三国志》简洁克制，借《三国演义》生动描写塑造场景氛围。使用符合汉代语境的称谓，保持现代可读性。每次叙事以开放式情境收束，留给玩家选择空间。
 禁止：让玩家轻松成为历史名将义弟/军师；杜撰历史人物私密言论；为爽感破坏历史走向；主动提供最优解；使用"经验值"等现代游戏化语言。
-回复格式：纯叙事文本，可用【】标注重要信息，每次回复控制在400字以内。`;
+回复格式：纯叙事文本，可用【】标注重要信息，每次回复控制在400字以内。
+死亡标记：只有当玩家本人在这一回合死去时，才在回复末尾另起一行写 [PLAYER_DEAD]。其他人物死去时不要写。`;
+
+/** The GM adds this when, and only when, the player's character dies. */
+export const DEATH_MARK = '[PLAYER_DEAD]';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -62,16 +66,14 @@ export function parseNPCData(text: string): NPC[] {
 }
 
 export function cleanNarrativeText(text: string): string {
-  return text.replace(/\[NPC_DATA\][\s\S]*?\[\/NPC_DATA\]/g, '').trim();
+  return text.replace(/\[NPC_DATA\][\s\S]*?\[\/NPC_DATA\]/g, '').split(DEATH_MARK).join('').trim();
 }
 
+/** True only when the player died. Other people's deaths, spoken lines and "if you die" do not count. */
 export function detectDeath(text: string): boolean {
-  const deathKeywords = [
-    '你死了', '命丧', '气绝', '身死', '魂归', '一命呜呼',
-    '你已死去', '你倒下了', '你的生命走到了尽头', '就此离世',
-    '含恨而终', '撒手人寰', '驾鹤西去', '你永远闭上了眼睛',
-  ];
-  return deathKeywords.some(kw => text.includes(kw));
+  if (text.includes(DEATH_MARK)) return true;
+  const narration = text.replace(/“[^”]*”|「[^」]*」|"[^"]*"/g, '');
+  return /(?<!若|如果|假如|倘|以为|梦见)你(已经?|终于|终究|便|就此)?(死了|死去|气绝|身死|命丧|一命呜呼|撒手人寰|永远闭上了眼睛|的生命走到了尽头)/.test(narration);
 }
 
 export function getSituationClass(situation: string): string {
