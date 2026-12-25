@@ -1,0 +1,25 @@
+[project]
+name = "weichen"
+version = "0.1.0"
+description = "乱世微尘：用固定预算养活一村子有记忆的 NPC"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.115", "httpx>=0.27", "pydantic>=2.7", "uvicorn>=0.30"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["weichen"]
+
+[tool.ruff]
+line-length = 180
+lint.select = ["E", "F", "I", "B", "UP", "RUF"]
+lint.ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
