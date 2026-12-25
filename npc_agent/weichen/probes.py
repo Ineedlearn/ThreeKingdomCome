@@ -75,6 +75,6 @@ def ask(world: World, probe: Probe, tier: Tier, model: Model) -> tuple[bool | No
     )
     try:
         reply = model.ask(SIZE[tier], RULES, prompt, MAX_TOKENS[tier])
-    except ModelError:
-        return None, 0
+    except ModelError as e:
+        return None, e.tokens
     return grade(world, probe, str(reply.data.get("answer", ""))), reply.tokens

@@ -81,6 +81,17 @@ def test_another_persons_death_does_not_end_the_game():
     assert not w.people["ahe"].alive and w.people[PLAYER].alive and not game.over
 
 
+def test_the_ending_shows_only_what_each_person_can_still_recall():
+    rich, poor = (play(3, "散粮", allocation=a).epilogue() for a in ("保底加码", "只给最近 3 人"))
+    assert rich["survived"] == poor["survived"] and [p["name"] for p in rich["people"]] == [p["name"] for p in poor["people"]]
+    alive = [p for p in rich["people"] if not p["died"]]
+    assert alive and all(p["remembers"] for p in alive)
+    assert all("你" in line for p in alive for line in p["remembers"])
+    assert sum(map(bool, (p["remembers"] for p in poor["people"]))) < len(alive)
+    for p in rich["people"]:
+        assert not (p["died"] and p["remembers"])
+
+
 def test_rules_always_pick_a_legal_move():
     game = Game(11)
     for _ in range(30):

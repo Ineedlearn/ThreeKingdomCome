@@ -52,6 +52,24 @@ def test_client_turns_every_failure_into_one_error(response):
         chat_model(lambda _: response).ask("big", "s", "p", 10)
 
 
+def test_errors_say_why_without_leaking_the_key():
+    model = ChatModel("https://model.test/v1", "sk-secret", "b", "s", httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(401, text="bad key sk-secret"))))
+    with pytest.raises(ModelError, match="401：bad key") as e:
+        model.ask("big", "s", "p", 10)
+    assert "sk-secret" not in str(e.value)
+
+
+def test_a_reply_cut_short_is_explained_and_still_paid_for():
+    cut = httpx.Response(200, json={"choices": [{"message": {"content": ""}, "finish_reason": "length"}], "usage": {"total_tokens": 700}})
+    with pytest.raises(ModelError, match="没写完") as e:
+        chat_model(lambda _: cut).ask("big", "s", "p", 10)
+    assert e.value.tokens == 700
+    game = Game(1, model=Fake(ModelError("没写完", 700)))
+    before = game.accounts.balance["ahe"]
+    game.talk("ahe", "在吗")
+    assert game.accounts.balance["ahe"] == pytest.approx(before - 700 * 3 - 700)  # big, then small
+
+
 def test_half_a_configuration_is_reported(monkeypatch):
     for k in ("BASE_URL", "API_KEY", "BIG_MODEL", "SMALL_MODEL"):
         monkeypatch.delenv(f"WEICHEN_{k}", raising=False)
@@ -131,6 +149,14 @@ def test_model_experiment_refuses_to_run_without_a_cap(monkeypatch):
         experiment.main(["model"])
 
 
+def test_model_experiment_stops_at_once_when_the_model_does_not_answer(monkeypatch):
+    model = Fake(ModelError("模型接口返回 401：bad key"))
+    monkeypatch.setattr(ChatModel, "from_env", classmethod(lambda cls: model))
+    with pytest.raises(SystemExit, match="假小 用不了：模型接口返回 401"):
+        experiment.main(["model", "--max-tokens", "1000"])
+    assert len(model.asked) == 1
+
+
 def test_failed_calls_are_left_out_not_counted_wrong(monkeypatch):
     use = experiment.ModelUse(Fake(ModelError("断线")), 10**9)
     result = experiment.run(1, (14_000,), use)
@@ -175,9 +201,10 @@ def test_bad_requests_get_a_reason(web):
 
 def test_the_game_ends_after_thirty_days(web):
     g = web.post("/api/games", json={"seed": 3}).json()
+    assert g["ending"] is None
     url = f"/api/games/{g['id']}"
     while not g["over"]:
         web.post(f"{url}/act", json={"verb": "forage"})
         g = web.post(f"{url}/end").json()
-    assert g["day"] <= 30
+    assert g["day"] <= 30 and g["ending"]["village"] == 41
     assert web.post(f"{url}/end").status_code == 409

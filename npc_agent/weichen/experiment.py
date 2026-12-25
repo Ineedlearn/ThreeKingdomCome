@@ -28,8 +28,9 @@ from datetime import date
 from pathlib import Path
 
 from .game import DAILY_BUDGET, Game
-from .llm import ChatModel, Model
+from .llm import ChatModel, Model, ModelError
 from .memory import Tier
+from .minds import MAX_TOKENS
 from .probes import Probe, ask, covered, make_probes
 from .rings import ALLOCATIONS, SIZE, geometric
 from .scenario import SCRIPTS, play_script
@@ -233,6 +234,11 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit("请先设置 WEICHEN_BASE_URL、WEICHEN_API_KEY、WEICHEN_BIG_MODEL、WEICHEN_SMALL_MODEL。")
     if not args.max_tokens:
         raise SystemExit("请用 --max-tokens 设定总上限。")
+    for size in ("small", "big"):  # two cheap calls, before hundreds of them
+        try:
+            model.ask(size, "只输出一个 JSON 对象。", '回答：{"answer": "好"}', max(MAX_TOKENS.values()))
+        except ModelError as e:
+            raise SystemExit(f"{model.names[size]} 用不了：{e}") from e
     use = ModelUse(model, args.max_tokens)
     result = run(args.seeds or 3, budgets, use)
     if not any(use.calls.values()):

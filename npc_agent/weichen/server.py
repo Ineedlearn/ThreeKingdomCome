@@ -85,6 +85,7 @@ def view(game_id: str, g: Game) -> dict:
             "daily": g.accounts.daily, "spent": round(g.accounts.spent),
             "useless": round(sum(u for p, u in income.items() if tier(p) == "rule")),
         },
+        "ending": g.epilogue() if g.over else None,
     }
 
 

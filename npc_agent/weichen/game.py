@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .llm import Model
+from .memory import line, recall
 from .minds import Minds, Thought
 from .rings import ALLOCATIONS, DEFAULT, THINK_EVERY, Accounts, Rings
 from .scenario import DAYS, new_world
@@ -9,6 +10,7 @@ from .world import PLAYER, Action, Event, IllegalAction
 
 DAILY_BUDGET = 14_000.0
 ACTIONS_PER_DAY = 3
+DEEDS = ("give_food", "care", "steal", "invite", "leave_party", "talk", "ask_food")  # what passes between two people
 
 
 class Game:
@@ -72,3 +74,19 @@ class Game:
         self.actions_left = ACTIONS_PER_DAY
         self._met_today.clear()
         return today
+
+    # ---- the end ----
+    def epilogue(self) -> dict:
+        """What became of the people you dealt with, and what each of them still remembers of you."""
+        w = self.world
+        met = {p for e in w.events if e.kind in DEEDS and PLAYER in (e.actor, e.target) for p in (e.actor, e.target)} - {PLAYER}
+        died = {e.actor: e.day for e in w.events if e.kind == "death"}
+        people = []
+        for p in sorted(met, key=lambda p: (-self.rings.score[p], p))[:8]:
+            deeds: list[Event] = []
+            if p not in died:
+                recalled = (w.events[i] for i in recall(w, p, self.accounts.tier(p), about="你").event_ids)
+                deeds = sorted((e for e in recalled if e.kind in DEEDS and {e.actor, e.target} == {p, PLAYER}), key=lambda e: (-e.importance, -e.id))[:2]
+            people.append({"name": w.name(p), "died": died.get(p), "remembers": [line(e, p, w) for e in sorted(deeds, key=lambda e: e.id)]})
+        others = [p for p in w.people.values() if p.id != PLAYER]
+        return {"village": len(others), "survived": sum(p.alive for p in others), "people": people}

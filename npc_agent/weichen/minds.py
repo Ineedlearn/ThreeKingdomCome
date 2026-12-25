@@ -82,11 +82,15 @@ class Minds:
             reply = self.model.ask(size, RULES, prompt, limit)
         except ModelError as e:
             t.note += f"{e}。"
+            self._charge(t, mind, e.tokens)
             return None
-        units = self.accounts.cost(mind, reply.tokens)
+        self._charge(t, mind, reply.tokens)
+        return reply.data
+
+    def _charge(self, t: Thought, mind: Tier, tokens: int) -> None:
+        units = self.accounts.cost(mind, tokens)
         self.accounts.charge(t.person, units)
         t.units += units
-        return reply.data
 
     def _scene(self, me: Person, memory: list[str]) -> str:
         w = self.world

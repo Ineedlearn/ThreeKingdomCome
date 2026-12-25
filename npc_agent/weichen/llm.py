@@ -11,7 +11,11 @@ import httpx
 
 
 class ModelError(RuntimeError):
-    pass
+    """A failed call. `tokens` is what it cost anyway: a reply that cannot be used is still paid for."""
+
+    def __init__(self, message: str, tokens: int = 0):
+        super().__init__(message)
+        self.tokens = tokens
 
 
 @dataclass(frozen=True)
@@ -71,10 +75,16 @@ class ChatModel:
             res = self.http.post(self.url, json=body, headers={"Authorization": f"Bearer {self.key}"})
             res.raise_for_status()
             data = res.json()
-            text = data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
         except httpx.HTTPStatusError as e:
-            raise ModelError(f"模型接口返回 {e.response.status_code}") from e
+            detail = " ".join(e.response.text.split())[:200].replace(self.key, "***")
+            raise ModelError(f"模型接口返回 {e.response.status_code}：{detail}") from e
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as e:
             raise ModelError(f"模型接口出错：{type(e).__name__}") from e
-        used = (data.get("usage") or {}).get("total_tokens") or estimate_tokens(system, prompt, text)
-        return Reply(parse_json(text), int(used))
+        used = int((data.get("usage") or {}).get("total_tokens") or estimate_tokens(system, prompt, text))
+        try:
+            return Reply(parse_json(text), used)
+        except ModelError as e:
+            cut = choice.get("finish_reason") == "length"
+            raise ModelError("模型的回答没写完就到了长度上限，请换不输出思考过程的模型" if cut else str(e), used) from e
