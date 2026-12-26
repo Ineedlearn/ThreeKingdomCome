@@ -200,7 +200,7 @@ export default function GamePage() {
           await saveSession(updatedMessages, updatedNpcs, worldEvents, currentLocation, character.id);
 
           // Check for death
-          if (detectDeath(cleanText)) {
+          if (detectDeath(finalText)) {
             await handleDeath(cleanText);
           }
         },

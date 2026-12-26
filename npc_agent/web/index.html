@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>乱世微尘</title>
+<style>
+/* Freshly split bamboo, indigo cloth, a little cinnabar for danger. */
+:root {
+  --ground: #dce2db; --sheet: #edf0ea; --ink: #1c2521; --soft: #53605a; --line: #a7b4ab; --growth: #b9c5bb;
+  --full: #1f4468; --small: #6f93b5; --cinnabar: #9c2f25; --on-full: #f4f7f3;
+  --song: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", STSong, SimSun, serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #151b19; --sheet: #1f2724; --ink: #e2e8e1; --soft: #9daba2; --line: #45534c; --growth: #2c3733;
+    --full: #9cc3e8; --small: #53789c; --cinnabar: #e58374; --on-full: #10202f;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--ground); color: var(--ink); font: 16px/1.65 "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; padding-bottom: 6.5rem; }
+h1, h2 { font-family: var(--song); font-weight: 600; line-height: 1.3; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.2rem; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--sheet); border-radius: 3px; padding: .5rem .85rem; min-height: 44px; white-space: nowrap; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--full); border-color: var(--full); color: var(--on-full); }
+button.plain { border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; padding-inline: 0; }
+:focus-visible { outline: 3px solid var(--small); outline-offset: 2px; }
+.soft { color: var(--soft); }
+.small { font-size: .875rem; line-height: 1.55; }
+.danger { color: var(--cinnabar); }
+
+main { max-width: 1120px; margin: 0 auto; padding: 1.25rem 1rem 0; display: grid; gap: 1.5rem; }
+header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.vitals { display: flex; flex-wrap: wrap; gap: .1rem 1.25rem; padding: 0; list-style: none; }
+.vitals b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* the trunk */
+.trunk svg { display: block; width: 100%; max-width: 520px; margin: 0 auto; touch-action: manipulation; }
+.growth { fill: none; stroke: var(--growth); stroke-width: 1; }
+.growth.lived { stroke: var(--line); stroke-width: 1.4; }
+.who { cursor: pointer; transition: transform .7s cubic-bezier(.3, .8, .3, 1); }
+.who circle.dot { stroke: var(--ground); stroke-width: 2; }
+.who.full .dot { fill: var(--full); }
+.who.small .dot { fill: var(--small); }
+.who.rule .dot { fill: var(--ground); stroke: var(--soft); stroke-width: 1.5; }
+.who.away { opacity: .4; }
+.who.picked .halo { stroke: var(--cinnabar); stroke-width: 2; }
+.halo { fill: transparent; stroke: none; }
+.who text { font: 12px var(--song); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--ground); stroke-width: 3px; }
+.who:focus { outline: none; }
+.who:focus-visible .halo { stroke: var(--small); stroke-width: 3; }
+.legend { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; list-style: none; padding: 0; justify-content: center; }
+.legend i { display: inline-block; border-radius: 50%; vertical-align: -1px; margin-right: .4rem; background: var(--full); width: 14px; height: 14px; }
+.legend .s { background: var(--small); width: 12px; height: 12px; }
+.legend .r { background: none; border: 1.5px solid var(--soft); width: 10px; height: 10px; }
+.share { margin-top: .9rem; display: grid; gap: .5rem; }
+.share label { display: flex; align-items: center; gap: .6rem; }
+select { background: var(--sheet); border: 1px solid var(--line); border-radius: 3px; min-height: 44px; padding: 0 .5rem; flex: 1; max-width: 16rem; }
+
+.names { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.names button { padding: .3rem .7rem; }
+.names button[aria-pressed=true] { border-color: var(--cinnabar); box-shadow: inset 0 0 0 1px var(--cinnabar); }
+.person { scroll-margin-top: .75rem; background: var(--sheet); border-left: 4px solid var(--cinnabar); padding: 1rem; display: grid; gap: .9rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; }
+form { display: flex; gap: .5rem; }
+input { flex: 1; min-width: 0; background: var(--ground); border: 1px solid var(--line); border-radius: 3px; padding: 0 .75rem; min-height: 44px; }
+.speech { font-family: var(--song); font-size: 1.1rem; display: grid; gap: .35rem; }
+.speech .you { font-size: .95rem; color: var(--soft); }
+.mind { border-top: 1px solid var(--line); padding-top: .8rem; display: grid; gap: .5rem; }
+.mind .row button { padding: .3rem .7rem; }
+.mind .row button[aria-pressed=true] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+.mind ul { padding-left: 1.1rem; }
+#ending { border-block: 1px solid var(--line); padding-block: 1rem; display: grid; gap: .6rem; }
+#ending dl { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1.1rem; margin: 0; }
+#ending dt { font-family: var(--song); }
+#ending dd { margin: 0; }
+.log { list-style: none; padding: 0; display: grid; gap: .75rem; margin-top: .5rem; }
+.log li { display: grid; grid-template-columns: 4.6rem 1fr; }
+.log time { font-family: var(--song); color: var(--soft); }
+
+.deeds { position: fixed; inset: auto 0 0; background: var(--ground); border-top: 1px solid var(--line); padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); }
+.deeds > div { max-width: 1088px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1.45fr 1.6fr; gap: .5rem; }
+.deeds button, .deeds select { width: 100%; padding-inline: .3rem; max-width: none; }
+#say { position: fixed; left: 50%; bottom: 5.4rem; transform: translateX(-50%); width: max-content; max-width: calc(100% - 2rem); background: var(--ink); color: var(--ground); padding: .55rem .9rem; border-radius: 3px; }
+#say:empty { display: none; }
+
+@media (min-width: 860px) {
+  main { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); column-gap: 3rem; }
+  header, #ending { grid-column: 1 / -1; }
+  .trunk { position: sticky; top: 1rem; align-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { .who { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 id="when">乱世微尘</h1>
+      <ul class="vitals" id="vitals"></ul>
+    </div>
+    <button id="restart">重新开始</button>
+  </header>
+
+  <section id="ending" hidden></section>
+
+  <section class="trunk" aria-label="你和村里人的远近">
+    <svg id="rings" viewBox="0 0 400 400" role="group" aria-label="离中心越近，和你越亲近。每过一天多一圈年轮。"></svg>
+    <ul class="legend small">
+      <li><i></i>完整记忆</li><li><i class="s"></i>简短摘要</li><li><i class="r"></i>只按规则</li>
+    </ul>
+    <div class="share">
+      <label>预算分法 <select id="allocation"></select></label>
+      <p class="small soft" id="budget"></p>
+    </div>
+  </section>
+
+  <div style="display:grid;gap:1.5rem;align-content:start">
+    <section>
+      <h2 id="here"></h2>
+      <div class="names" id="names"></div>
+    </section>
+    <section class="person" id="person" hidden></section>
+    <section>
+      <h2>你经历的事</h2>
+      <ol class="log" id="log"></ol>
+    </section>
+  </div>
+</main>
+
+<nav class="deeds" aria-label="今天做什么"><div>
+  <button id="forage">找粮</button>
+  <button id="rest">歇息</button>
+  <select id="travel" aria-label="去别处"></select>
+  <button id="end" class="main">过完这一天</button>
+</div></nav>
+<div id="say" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SVG = 'http://www.w3.org/2000/svg';
+const MIND = {full: '完整记忆', small: '简短摘要', rule: '只按规则'};
+let game, picked = null, inside = null, shown = null, chats = {}, busy = false;
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(c => c != null));
+  return node;
+}
+function svg(tag, attrs, parent) {
+  const node = document.createElementNS(SVG, tag);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  parent?.append(node);
+  return node;
+}
+let timer;
+function say(text) {
+  $('say').textContent = text;
+  clearTimeout(timer);
+  timer = setTimeout(() => $('say').textContent = '', 4500);
+}
+
+async function api(method, path, body) {
+  const res = await fetch('/api/games' + path, {method, headers: {'Content-Type': 'application/json'}, body: body && JSON.stringify(body)});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : '服务器没有接受这个请求'), {status: res.status});
+  return data;
+}
+/** Run one request at a time and show what went wrong. */
+async function run(work) {
+  if (busy) return;
+  busy = true; draw();
+  try { await work(); if (picked) await look(picked); }
+  catch (e) { say(e instanceof TypeError ? '连不上服务器，请确认它还在运行' : e.message); }
+  finally { busy = false; draw(); }
+}
+const act = action => run(async () => { const r = await api('POST', `/${game.id}/act`, action); game = r.game; say(r.text); });
+
+async function start() {
+  game = await api('POST', '', {allocation: game?.allocation});
+  picked = inside = null; chats = {};
+  history.replaceState(null, '', '#' + game.id);
+}
+async function look(id) {
+  if (!game.people.some(p => p.id === id)) { picked = inside = null; return; }
+  if (picked !== id) shown = null;
+  picked = id;
+  inside = await api('GET', `/${game.id}/people/${id}`);
+}
+const pick = async id => {
+  await run(() => look(id));
+  // On a phone the panel is below the rings; bring it into view.
+  const top = $('person').getBoundingClientRect().top;
+  if (!$('person').hidden && (top < 0 || top > innerHeight * .6))
+    $('person').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+};
+
+/* ---- drawing ---- */
+const dots = new Map();
+function trunk() {
+  const root = $('rings');
+  root.replaceChildren(); dots.clear();
+  // One growth line per day of the scenario, slightly uneven like a real trunk.
+  for (let d = 1; d <= game.days; d++) {
+    const r = 14 + d * 5.9, pts = [];
+    for (let i = 0; i <= 72; i++) {
+      const a = i / 72 * Math.PI * 2;
+      const k = r * (1 + .018 * Math.sin(3 * a + 1) + .012 * Math.sin(5 * a + d * .35));
+      pts.push((200 + k * Math.cos(a)).toFixed(1) + ' ' + (200 + k * Math.sin(a)).toFixed(1));
+    }
+    svg('path', {d: 'M' + pts.join('L') + 'Z', class: 'growth', 'data-day': d}, root);
+  }
+  const you = svg('text', {x: 200, y: 206, 'text-anchor': 'middle', style: 'font: 600 17px var(--song); fill: var(--ink)'}, root);
+  you.textContent = '你';
+}
+function place() {
+  const root = $('rings');
+  root.querySelectorAll('.growth').forEach(p => p.classList.toggle('lived', +p.dataset.day <= game.day));
+  const living = new Set(game.people.map(p => p.id));
+  for (const [id, g] of dots) if (!living.has(id)) { g.remove(); dots.delete(id); }
+  for (const ring of [1, 2, 3]) {
+    const group = game.people.filter(p => p.ring === ring).sort((a, b) => a.id < b.id ? -1 : 1);
+    const radius = [0, 58, 114, 176][ring], turn = [0, -90, -70, -84][ring];
+    group.forEach((p, i) => {
+      const a = (turn + 360 * i / group.length) * Math.PI / 180;
+      let g = dots.get(p.id);
+      if (!g) {
+        g = svg('g', {tabindex: 0, role: 'button'}, root);
+        svg('circle', {class: 'halo', r: 17}, g);
+        svg('circle', {class: 'dot'}, g);
+        svg('text', {}, g);
+        g.onclick = () => pick(p.id);
+        g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(p.id); } };
+        dots.set(p.id, g);
+      }
+      g.style.transform = `translate(${200 + radius * Math.cos(a)}px, ${200 + radius * Math.sin(a)}px)`;
+      g.setAttribute('class', `who ${p.tier}${p.here ? '' : ' away'}${p.id === picked ? ' picked' : ''}`);
+      g.setAttribute('aria-label', `${p.name}，${MIND[p.tier]}${p.here ? '' : '，不在这里'}`);
+      g.children[1].setAttribute('r', {full: 11, small: 8.5, rule: 6}[p.tier]);
+      g.children[2].textContent = ring < 3 || p.id === picked ? p.name : '';
+      g.children[2].setAttribute('y', ring === 3 && Math.sin(a) > .3 ? -14 : 24);
+    });
+  }
+}
+
+function person() {
+  const box = $('person'), p = game.people.find(x => x.id === picked);
+  box.hidden = !p || !inside;
+  if (box.hidden) return;
+  const typed = $('words')?.value ?? '', hadFocus = document.activeElement?.id === 'words';
+  const can = p.here && !game.over, spent = !game.actions_left;
+  const deed = (label, verb, ok = true) => el('button', {textContent: label, disabled: busy || !can || spent || !ok, onclick: () => act({verb, target: p.id})});
+
+  const talkBox = el('form', {onsubmit: e => {
+    e.preventDefault();
+    const text = $('words').value.trim();
+    if (!text) return;
+    run(async () => {
+      const r = await api('POST', `/${game.id}/talk`, {person: p.id, text});
+      game = r.game; (chats[p.id] ??= []).push([text, r.say]); $('words').value = '';
+    });
+  }}, el('input', {id: 'words', maxLength: 200, value: typed, placeholder: `问${p.name}一件事`, ariaLabel: `对${p.name}说`, disabled: !can}),
+     el('button', {textContent: '说', disabled: busy || !can}));
+
+  const speech = el('div', {className: 'speech'});
+  for (const [q, a] of (chats[p.id] ?? []).slice(-3)) speech.append(el('p', {className: 'you', textContent: `你：${q}`}), el('p', {textContent: a}));
+  if (speech.children.length && game.offline) speech.append(el('p', {className: 'you small', textContent: '这些话由模板拼成，没有调用模型。'}));
+
+  const tier = shown ?? p.tier, lines = inside.memory[tier];
+  const tabs = el('div', {className: 'row small'}, ...Object.entries(MIND).map(([t, name]) =>
+    el('button', {textContent: name + (t === p.tier ? '（现在）' : ''), ariaPressed: String(t === tier), onclick: () => { shown = t; draw(); }})));
+  const mind = el('div', {className: 'mind'},
+    el('h2', {textContent: `${p.name}现在能想起什么`}),
+    el('p', {className: 'small soft', textContent: `亲历或听说过 ${inside.known} 件事，这种记忆能用上 ${lines.length} 件。每天分到 ${inside.income.toLocaleString()} 单位，简短摘要要 ${inside.need.small.toLocaleString()}，完整记忆要 ${inside.need.full.toLocaleString()}。`}),
+    tabs,
+    lines.length ? el('ul', {className: 'small'}, ...lines.map(t => el('li', {textContent: t}))) : el('p', {className: 'small', textContent: '什么也想不起来。'}),
+    inside.last && el('p', {className: 'small soft', textContent: `第 ${inside.last.day} 天的行动：${inside.last.action}。${inside.last.say ? `说：“${inside.last.say}”` : ''}${inside.last.note}`}));
+
+  box.replaceChildren(
+    el('div', {}, el('h2', {textContent: p.name}), el('p', {className: 'small', textContent: `${p.role}，${p.state}，${p.feeling}${p.in_party ? '，与你同行' : ''}${p.here ? '' : `。人在${game.places[p.place]}`}`})),
+    el('div', {className: 'row'}, deed('给 1 份粮', 'give_food', game.you.food > 0), deed('照顾', 'care', p.state !== '还好' && p.state !== '饿着'), p.in_party ? null : deed('邀请同行', 'invite'), deed('偷 1 份粮', 'steal')),
+    talkBox, speech.children.length ? speech : null, mind);
+  if (hadFocus) $('words').focus();
+}
+
+function ending() {
+  const box = $('ending'), e = game.ending;
+  box.hidden = !e;
+  if (!e) return;
+  box.replaceChildren(
+    el('h2', {textContent: '他们还记得你什么'}),
+    el('p', {className: 'small soft', textContent: `村里 ${e.village} 人，活下来 ${e.survived} 人。`}),
+    e.people.length ? el('dl', {}, ...e.people.flatMap(p => [el('dt', {textContent: p.name}),
+      el('dd', {className: p.died ? 'danger' : p.remembers.length ? '' : 'soft', textContent: p.died ? `第 ${p.died} 天死了。` : p.remembers.length ? p.remembers.join('；') + '。' : '想不起和你有关的事。'})]))
+      : el('p', {textContent: '这些天你没有和谁打过交道，没有人记得你。'}));
+}
+
+function draw() {
+  if (!game) return;
+  ending();
+  const you = game.you, here = game.people.filter(p => p.here), out = busy || game.over || !game.actions_left;
+  $('when').textContent = !game.alive ? `你死在第 ${game.day} 天` : game.over ? `你活过了 ${game.days} 天` : `第 ${game.day} 天，${game.places[you.place]}`;
+  $('vitals').replaceChildren(...[
+    ['粮', `${you.food} 份`, you.food < 2], ['身体', `${Math.max(0, you.health)}${you.sick ? '，病着' : ''}`, you.sick || you.health < 40],
+    ['体力', `${you.stamina}/10`, you.stamina < 2], ...(game.over ? [] : [['今天还能做', `${game.actions_left} 件事`, false]]),
+  ].map(([k, v, bad]) => el('li', {className: bad ? 'danger' : ''}, k + ' ', el('b', {textContent: v}))));
+
+  place();
+  const {daily, useless} = game.budget;
+  $('allocation').replaceChildren(...game.allocations.map(a => el('option', {textContent: a, value: a, selected: a === game.allocation})));
+  $('allocation').disabled = busy;
+  $('budget').textContent = `每天 ${daily.toLocaleString()} 单位。` + (useless ? `其中 ${useless.toLocaleString()} 分给了连简短摘要都用不起的人，等于浪费。` : '没有浪费在用不起记忆的人身上。')
+    + (game.offline ? '现在没有接模型，所有人的行动都按规则走，记忆的差别可以点开每个人看。' : '');
+
+  $('here').textContent = `在${game.places[you.place]}的人`;
+  $('names').replaceChildren(...here.map(p => el('button', {textContent: p.name, ariaPressed: String(p.id === picked), onclick: () => pick(p.id)})));
+  person();
+
+  const days = new Map();
+  for (const e of game.log) days.set(e.day, [...(days.get(e.day) ?? []), e]);
+  $('log').replaceChildren(...[...days].reverse().map(([d, es]) => el('li', {}, el('time', {textContent: `第 ${d} 天`}),
+    el('span', {}, ...es.map(e => el('span', {className: /死了|病倒/.test(e.text) ? 'danger' : '', textContent: e.text + '。'}))))));
+
+  $('forage').disabled = out || you.stamina < 2;
+  $('rest').disabled = out;
+  $('travel').replaceChildren(el('option', {textContent: '去别处', value: ''}), ...Object.entries(game.places).filter(([k]) => k !== you.place).map(([k, v]) => el('option', {textContent: v, value: k})));
+  $('travel').disabled = out || you.stamina < 3;
+  $('end').disabled = busy;
+  $('end').textContent = busy ? '稍等' : game.over ? '再来一局' : '过完这一天';
+}
+
+$('forage').onclick = () => act({verb: 'forage'});
+$('rest').onclick = () => act({verb: 'rest'});
+$('travel').onchange = e => e.target.value && act({verb: 'travel', place: e.target.value});
+const again = () => run(async () => { await start(); trunk(); });
+$('end').onclick = async () => {
+  if (game.over) return again();
+  await run(async () => { game = await api('POST', `/${game.id}/end`); chats = {}; });
+  if (game.over) scrollTo(0, 0);
+};
+$('allocation').onchange = e => {
+  const allocation = e.target.value; // read before run() redraws the list
+  run(async () => { game = await api('PUT', `/${game.id}/allocation`, {allocation}); });
+};
+$('restart').onclick = again;
+
+run(async () => {
+  const saved = location.hash.slice(1);
+  try { game = saved && await api('GET', '/' + saved); } catch (e) { if (e.status !== 404) throw e; }
+  if (!game) await start();
+  trunk();
+});
+</script>
+</body>
+</html>
